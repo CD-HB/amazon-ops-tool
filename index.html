@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>SellerOps | 亚马逊运营工具台</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%23121a21'/%3E%3Cpath fill='white' d='M12 35 22 10h4l10 25h-6l-2-5H20l-2 5h-6Zm10-10h4l-2-7-2 7Z'/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="styles.css?v=20261124-required-colors-local" />
+    <link rel="stylesheet" href="styles.css?v=20261130-compact-builder" />
   </head>
   <body>
     <div class="auth-screen" id="authScreen" hidden>
@@ -64,6 +64,13 @@
           <button class="nav-item" data-target="negativeKeywords" title="否定词筛选">
             <i data-lucide="filter" aria-hidden="true"></i>
             <span>否定词筛选</span>
+          </button>
+          <button class="nav-item" data-target="visualEditor" title="可视化编辑器">
+            <i data-lucide="file-code" aria-hidden="true"></i><span>可视化编辑器</span>
+          </button>
+          <button class="nav-item" data-target="textDedup" title="文本去重">
+            <i data-lucide="list-filter" aria-hidden="true"></i>
+            <span>文本去重</span>
           </button>
           <button class="nav-item" data-target="promptLibrary" title="提示词库">
             <i data-lucide="library" aria-hidden="true"></i>
@@ -443,28 +450,34 @@
 
               <form class="single-keyword-builder" id="singleKeywordForm">
                 <h3>批量创建广告活动</h3>
-                <p class="input-hint">可同时生成普通关键词、亚马逊关键词组和自动投放活动；活动生成方式决定同类目标分别创建还是合并创建。</p>
-                <div class="form-grid">
-                  <label class="single-keyword-wide-field">批量粘贴普通关键词（选填）<textarea id="singleKeywordInput" rows="6" placeholder="bandana bag&#10;bandana tote bag&#10;bandana purse"></textarea></label>
-                  <label class="single-keyword-wide-field" id="singleKeywordIndividualBidsField" hidden>逐行对应竞价（站点本币）<textarea id="singleKeywordIndividualBids" rows="6" inputmode="decimal" placeholder="0.35&#10;0.45&#10;0.72"></textarea><span class="input-hint">第 1 行竞价对应第 1 行关键词，依次对应。</span></label>
-                  <label class="single-keyword-wide-field required-field">推广 SKU（每行一个）<textarea id="singleKeywordProducts" rows="6" placeholder="填写卖家后台中的真实 SKU；所有活动共用" required></textarea></label>
-                  <fieldset class="single-keyword-match-options single-keyword-wide-field">
-                    <legend>共用否定词（选填）</legend>
-                    <label class="negative-builder-field">否定精准<textarea id="singleNegativeExact" rows="4" placeholder="每行一个否定精准词"></textarea></label>
-                    <label class="negative-builder-field">否定词组<textarea id="singleNegativePhrase" rows="4" placeholder="每行一个否定词组词"></textarea></label>
-                    <span class="input-hint">两个框的内容会分别应用到本次生成的所有广告活动。</span>
+                <p class="input-hint">先填写商品，再选择投放内容，最后确认预算并生成。</p>
+                <div class="campaign-builder-layout">
+                  <div class="builder-product-row">
+                    <label class="builder-field required-field">推广 SKU（每行一个）<textarea id="singleKeywordProducts" rows="3" placeholder="填写卖家后台中的真实 SKU；所有活动共用" required></textarea></label>
+                    <label>命名 SKU（选填）<input id="singleKeywordPrefix" type="text" maxlength="50" placeholder="默认取第一个 SKU；名称为 SKU-匹配类型-关键词" /><span class="input-hint">填写多个 SKU 时默认取第一个，也可在这里指定用于活动名称的 SKU。</span></label>
+                  </div>
+                  <p class="builder-section-note">选择投放内容，可同时创建多种广告。填写关键词、目标 ASIN，或勾选自动广告 / 关键词组。</p>
+                  <div class="builder-target-row">
+                    <section class="builder-card">
+                      <fieldset class="single-keyword-match-options">
+                    <legend>自动广告</legend>
+                    <label class="target-structure-setting">自动广告活动方式<select id="singleAutoStructureMode"><option value="separate">每个自动目标单独活动</option><option value="combined">所选自动目标放在同一活动</option></select></label>
+                    <div class="keyword-group-option"><label><input type="checkbox" name="singleAutoTarget" value="close-match" />紧密匹配</label><label class="keyword-group-bid conditional-required">竞价<input data-auto-builder-bid="close-match" type="number" min="0.02" step="0.01" value="0.45" disabled /></label></div>
+                    <div class="keyword-group-option"><label><input type="checkbox" name="singleAutoTarget" value="loose-match" />宽泛匹配</label><label class="keyword-group-bid conditional-required">竞价<input data-auto-builder-bid="loose-match" type="number" min="0.02" step="0.01" value="0.39" disabled /></label></div>
+                    <div class="keyword-group-option"><label><input type="checkbox" name="singleAutoTarget" value="substitutes" />同类商品</label><label class="keyword-group-bid conditional-required">竞价<input data-auto-builder-bid="substitutes" type="number" min="0.02" step="0.01" value="0.32" disabled /></label></div>
+                    <div class="keyword-group-option"><label><input type="checkbox" name="singleAutoTarget" value="complements" />相似商品</label><label class="keyword-group-bid conditional-required">竞价<input data-auto-builder-bid="complements" type="number" min="0.02" step="0.01" value="0.28" disabled /></label></div>
+                    <span class="input-hint">可只选需要的自动投放目标；未选目标在导出时保持暂停。</span>
                   </fieldset>
-                  <label>命名 SKU（选填）<input id="singleKeywordPrefix" type="text" maxlength="50" placeholder="默认取第一个 SKU；名称为 SKU-匹配类型-关键词" /><span class="input-hint">填写多个 SKU 时默认取第一个，也可在这里指定用于活动名称的 SKU。</span></label>
-                  <p class="single-keyword-wide-field required-selection-hint">必填：普通关键词、亚马逊关键词组或自动投放至少选择一种。</p>
-                  <fieldset class="single-keyword-match-options">
-                    <legend>普通关键词匹配方式（可多选）</legend>
-                    <label class="target-structure-setting">普通关键词活动方式<select id="singleKeywordStructureMode"><option value="separate">每个关键词 / 匹配方式单独活动</option><option value="combined">所有关键词和所选匹配方式放在同一活动</option></select></label>
-                    <label><input type="checkbox" name="singleKeywordMatch" value="exact" checked />精准 Exact</label>
-                    <label><input type="checkbox" name="singleKeywordMatch" value="phrase" />词组 Phrase</label>
-                    <label><input type="checkbox" name="singleKeywordMatch" value="broad" />广泛 Broad</label>
-                  </fieldset>
-                  <fieldset class="single-keyword-match-options">
-                    <legend>亚马逊关键词组（可多选）</legend>
+                      <details class="builder-details"><summary>广告位调整（选填，默认 0%）</summary><fieldset class="single-keyword-placements">
+                    <legend>自动广告广告位调整（%，选填）</legend>
+                    <label>搜索结果顶部（首页）<input id="singleAutoPlacementTop" type="number" min="0" max="900" step="1" value="0" /></label>
+                    <label>搜索结果其余位置<input id="singleAutoPlacementRest" type="number" min="0" max="900" step="1" value="0" /></label>
+                    <label>商品页面<input id="singleAutoPlacementProduct" type="number" min="0" max="900" step="1" value="0" /></label>
+                  </fieldset></details>
+                    </section>
+                    <section class="builder-card">
+                      <fieldset class="single-keyword-match-options">
+                    <legend>关键词组</legend>
                     <label class="target-structure-setting">关键词组活动方式<select id="singleKeywordGroupStructureMode"><option value="separate">每个关键词组单独活动</option><option value="combined">所选关键词组放在同一活动</option></select></label>
                     <div class="keyword-group-option">
                       <label><input type="checkbox" name="singleKeywordGroup" value="product" />与您的商品相关的关键词</label>
@@ -476,30 +489,63 @@
                     </div>
                     <span class="input-hint">关键词组由亚马逊动态维护，无需粘贴关键词；生成数量由活动生成方式决定。</span>
                   </fieldset>
-                  <fieldset class="single-keyword-match-options">
-                    <legend>自动投放（可多选）</legend>
-                    <label class="target-structure-setting">自动广告活动方式<select id="singleAutoStructureMode"><option value="separate">每个自动目标单独活动</option><option value="combined">所选自动目标放在同一活动</option></select></label>
-                    <div class="keyword-group-option"><label><input type="checkbox" name="singleAutoTarget" value="close-match" />紧密匹配</label><label class="keyword-group-bid conditional-required">竞价<input data-auto-builder-bid="close-match" type="number" min="0.02" step="0.01" value="0.45" disabled /></label></div>
-                    <div class="keyword-group-option"><label><input type="checkbox" name="singleAutoTarget" value="loose-match" />宽泛匹配</label><label class="keyword-group-bid conditional-required">竞价<input data-auto-builder-bid="loose-match" type="number" min="0.02" step="0.01" value="0.39" disabled /></label></div>
-                    <div class="keyword-group-option"><label><input type="checkbox" name="singleAutoTarget" value="substitutes" />同类商品</label><label class="keyword-group-bid conditional-required">竞价<input data-auto-builder-bid="substitutes" type="number" min="0.02" step="0.01" value="0.32" disabled /></label></div>
-                    <div class="keyword-group-option"><label><input type="checkbox" name="singleAutoTarget" value="complements" />相似商品</label><label class="keyword-group-bid conditional-required">竞价<input data-auto-builder-bid="complements" type="number" min="0.02" step="0.01" value="0.28" disabled /></label></div>
-                    <span class="input-hint">可只选需要的自动投放目标；未选目标在导出时保持暂停。</span>
+                      <p class="input-hint">广告位调整与下方关键词广告共用。</p>
+                    </section>
+                  </div>
+                  <div class="builder-manual-row">
+                  <section class="builder-card builder-keywords">
+                    <h4>关键词广告</h4>
+                    <div class="builder-keyword-row">
+                      <div class="builder-keyword-inputs"><label class="builder-field">批量粘贴普通关键词（选填）<textarea id="singleKeywordInput" rows="6" placeholder="bandana bag&#10;bandana tote bag&#10;bandana purse"></textarea></label><label class="builder-field" id="singleKeywordIndividualBidsField" hidden>逐行对应竞价（站点本币）<textarea id="singleKeywordIndividualBids" rows="6" inputmode="decimal" placeholder="0.35&#10;0.45&#10;0.72"></textarea><span class="input-hint">第 1 行竞价对应第 1 行关键词，依次对应。</span></label></div>
+                      <div class="builder-keyword-settings">
+                        <fieldset class="single-keyword-match-options">
+                    <legend>匹配方式（可多选）</legend>
+                    <label class="target-structure-setting">普通关键词活动方式<select id="singleKeywordStructureMode"><option value="separate">每个关键词 / 匹配方式单独活动</option><option value="combined">所有关键词和所选匹配方式放在同一活动</option></select></label>
+                    <label><input type="checkbox" name="singleKeywordMatch" value="exact" checked />精准 Exact</label>
+                    <label><input type="checkbox" name="singleKeywordMatch" value="phrase" />词组 Phrase</label>
+                    <label><input type="checkbox" name="singleKeywordMatch" value="broad" />广泛 Broad</label>
                   </fieldset>
-                  <label class="required-field">每个活动日预算（站点本币）<input id="singleKeywordBudget" type="number" min="1" step="0.01" value="10" required /></label>
-                  <label class="required-field">竞价设置<select id="singleKeywordBidMode"><option value="batch">批量统一竞价</option><option value="individual">每个词单独竞价</option></select></label>
-                  <label class="required-field" id="singleKeywordBidField">统一关键词竞价（站点本币）<input id="singleKeywordBid" type="number" min="0.02" step="0.01" value="0.45" required /></label>
-                  <fieldset class="single-keyword-placements">
+                        <div class="builder-bid-row"><label class="required-field">竞价设置<select id="singleKeywordBidMode"><option value="batch">批量统一竞价</option><option value="individual">每个词单独竞价</option></select></label><label class="required-field" id="singleKeywordBidField">统一关键词竞价（站点本币）<input id="singleKeywordBid" type="number" min="0.02" step="0.01" value="0.45" required /></label></div>
+                      </div>
+                    </div>
+                    <details class="builder-details"><summary>关键词 / 关键词组广告位调整（选填，默认 0%）</summary><fieldset class="single-keyword-placements">
                     <legend>关键词 / 关键词组广告位调整（%，选填）</legend>
                     <label>搜索结果顶部（首页）<input id="singleKeywordPlacementTop" type="number" min="0" max="900" step="1" value="0" /></label>
                     <label>搜索结果其余位置<input id="singleKeywordPlacementRest" type="number" min="0" max="900" step="1" value="0" /></label>
                     <label>商品页面<input id="singleKeywordPlacementProduct" type="number" min="0" max="900" step="1" value="0" /></label>
-                  </fieldset>
-                  <fieldset class="single-keyword-placements">
-                    <legend>自动广告广告位调整（%，选填）</legend>
-                    <label>搜索结果顶部（首页）<input id="singleAutoPlacementTop" type="number" min="0" max="900" step="1" value="0" /></label>
-                    <label>搜索结果其余位置<input id="singleAutoPlacementRest" type="number" min="0" max="900" step="1" value="0" /></label>
-                    <label>商品页面<input id="singleAutoPlacementProduct" type="number" min="0" max="900" step="1" value="0" /></label>
-                  </fieldset>
+                  </fieldset></details>
+                  </section>
+                  <section class="builder-card">
+                    <h4>SP 商品投放</h4>
+                    <div class="builder-keyword-row">
+                      <label>目标 ASIN（选填，每行一个）<textarea id="singleAsinInput" rows="5" placeholder="填写要投放的商品 ASIN，非上方推广 SKU"></textarea></label>
+                      <div class="builder-keyword-settings">
+                        <label>活动方式<select id="singleAsinStructure"><option value="separate">每个 ASIN 单独活动</option><option value="combined">所有 ASIN 放在同一活动</option></select></label>
+                        <fieldset class="single-keyword-match-options"><legend>投放方式与竞价</legend>
+                          <div class="keyword-group-option"><label><input type="checkbox" name="singleAsinType" value="asin" checked />精准</label><label>竞价<input id="singleAsinExactBid" type="number" min="0.02" step="0.01" value="0.45" /></label></div>
+                          <div class="keyword-group-option"><label><input type="checkbox" name="singleAsinType" value="asin-expanded" checked />已扩展</label><label>竞价<input id="singleAsinExpandedBid" type="number" min="0.02" step="0.01" value="0.39" /></label></div>
+                        </fieldset>
+                      </div>
+                    </div>
+                    <details class="builder-details"><summary>商品投放广告位调整（选填，默认 0%）</summary>
+                      <div class="single-keyword-placements">
+                        <label>搜索结果顶部（首页）<input id="singleAsinPlacementTop" type="number" min="0" max="900" value="0" /></label>
+                        <label>搜索结果其余位置<input id="singleAsinPlacementRest" type="number" min="0" max="900" value="0" /></label>
+                        <label>商品页面<input id="singleAsinPlacementProduct" type="number" min="0" max="900" value="0" /></label>
+                      </div>
+                    </details>
+                  </section>
+                  </div>
+                  <div class="builder-common-row">
+                    <label class="required-field">每个活动日预算（站点本币）<input id="singleKeywordBudget" type="number" min="1" step="0.01" value="10" required /></label>
+                    <p class="input-hint">预算按每个广告活动计算，生成前可查看下方预计总预算。</p>
+                  </div>
+                  <details class="builder-details builder-negatives" open><summary>共用否定词 <span class="builder-negative-badge">应用到本批全部活动</span><span class="builder-negative-optional">选填</span></summary><fieldset class="single-keyword-match-options single-keyword-wide-field">
+                    <legend>共用否定词（选填）</legend>
+                    <label class="negative-builder-field">否定精准<textarea id="singleNegativeExact" rows="4" placeholder="每行一个否定精准词"></textarea></label>
+                    <label class="negative-builder-field">否定词组<textarea id="singleNegativePhrase" rows="4" placeholder="每行一个否定词组词"></textarea></label>
+                    <span class="input-hint">两个框的内容会分别应用到本次生成的所有广告活动。</span>
+                  </fieldset></details>
                 </div>
                 <p class="input-hint">站点、开始日期、广告组合及竞价方案使用全局设置。关键词类活动和自动活动分别使用各自的广告位调整，生成后仍可在下方逐个修改。</p>
                 <p id="singleKeywordSummary" role="status" aria-live="polite">粘贴普通关键词、选择关键词组或自动投放后显示预计活动数和日预算合计。</p>
@@ -563,6 +609,48 @@
             </aside>
           </div>
 
+        </section>
+
+        <section class="panel" id="visualEditor">
+          <div class="panel-heading"><h2>可视化编辑器</h2></div>
+          <p class="input-hint">输入文字并选中需要调整的内容，使用工具栏设置格式；点击“查看 HTML 代码”可编辑或复制代码。粘贴外部内容时仅保留文字。HTML 支持段落、换行、加粗、斜体和列表。</p>
+          <div class="visual-editor-toolbar" role="toolbar" aria-label="文字格式">
+            <button type="button" id="visualEditorToggle" class="icon-text-button" aria-pressed="false">查看 HTML 代码</button>
+            <button type="button" data-editor-command="bold" class="icon-text-button" title="加粗"><strong>加粗 B</strong></button>
+            <button type="button" data-editor-command="italic" class="icon-text-button" title="斜体"><em>斜体 I</em></button>
+            <button type="button" data-editor-command="insertOrderedList" class="icon-text-button">有序列表</button>
+            <button type="button" data-editor-command="insertUnorderedList" class="icon-text-button">无序列表</button>
+          </div>
+          <div id="visualEditorContent" class="visual-editor-content" contenteditable="true" role="textbox" aria-label="可视化文字编辑区" aria-multiline="true"></div>
+          <textarea id="visualEditorCode" class="visual-editor-content visual-editor-code" rows="12" aria-label="HTML 代码" spellcheck="false" hidden></textarea>
+          <div class="visual-editor-footer">
+            <span id="visualEditorCount">共输入 0 字符</span>
+            <button type="button" id="visualEditorCopy" class="icon-text-button primary">复制 HTML 代码</button>
+            <button type="button" id="visualEditorResetFormat" class="icon-text-button">清除文字效果</button>
+            <button type="button" id="visualEditorClear" class="icon-text-button">清空</button>
+          </div>
+          <p id="visualEditorStatus" class="input-hint" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="panel keyword-panel" id="textDedup">
+          <div class="panel-heading"><div><p class="eyebrow">文本处理</p><h2>文本去重</h2></div></div>
+          <p class="input-hint">按空格、换行或制表符拆分单词，删除重复项，保留首次出现的顺序与写法。标点保留在原词中；按行模式可用于整条关键词去重。</p>
+          <form id="textDedupForm">
+            <div class="dedup-options">
+              <label>去重方式<select id="textDedupMode"><option value="word">按单词去重</option><option value="line">按行去重</option></select></label>
+              <label class="dedup-case"><input id="textDedupCase" type="checkbox" checked />区分大小写</label>
+            </div>
+            <div class="dedup-columns">
+              <label>原始文本<textarea id="textDedupInput" rows="12" placeholder="funny slippers for women funny slippers green"></textarea></label>
+              <label>去重结果<textarea id="textDedupOutput" rows="12" readonly placeholder="去重后的文本将显示在这里"></textarea></label>
+            </div>
+            <p id="textDedupStatus" class="input-hint" role="status" aria-live="polite">粘贴文本后点击“去除重复文本”。</p>
+            <div class="keyword-actions">
+              <button class="icon-text-button primary" type="submit">去除重复文本</button>
+              <button class="icon-text-button" id="textDedupCopy" type="button" disabled>复制结果</button>
+              <button class="icon-text-button" id="textDedupClear" type="button">清空</button>
+            </div>
+          </form>
         </section>
 
         <section class="panel keyword-panel" id="negativeKeywords">
@@ -721,7 +809,8 @@
       </main>
     </div>
 
-    <script src="app.js?v=20261124-split-negatives-local"></script>
+    <script src="app.js?v=20261130-product-targeting"></script>
+    <script src="visual-editor.js?v=20261130"></script>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" async onload="window.refreshIcons && window.refreshIcons()"></script>
   </body>
 </html>

@@ -1788,6 +1788,18 @@ function parseSingleKeywordBidEntries(text, bidMode, batchBid, individualBidsTex
 }
 
 function createSingleKeywordCampaigns(text, settings, existingCampaigns = bulkCampaigns) {
+  const asins = [...new Set(parseSingleKeywordInput(settings.asinInput || "").keywords.map(value => value.toUpperCase()))];
+  const asinTypes = settings.asinTypes || [];
+  const asinBids = settings.asinBids || {};
+  const asinStructure = settings.asinStructure || "separate";
+  const asinPlacements = { placementTop: settings.asinPlacementTop ?? 0, placementRest: settings.asinPlacementRest ?? 0, placementProduct: settings.asinPlacementProduct ?? 0 };
+  if (asins.length) {
+    if (asins.some(asin => !/^[A-Z0-9]{10}$/.test(asin))) throw new Error("目标 ASIN 必须是 10 位字母或数字，每行一个。");
+    if (!asinTypes.length || asinTypes.some(type => !["asin", "asin-expanded"].includes(type))) throw new Error("商品投放请至少选择精准或已扩展。");
+    if (asinTypes.some(type => !Number.isFinite(Number(asinBids[type])) || Number(asinBids[type]) < 0.02)) throw new Error("商品投放竞价不能低于 0.02。");
+    if (!["separate", "combined"].includes(asinStructure)) throw new Error("商品投放活动方式无效。");
+    if (!placementBidsValid(asinPlacements)) throw new Error("商品投放广告位调整必须是 0–900 之间的整数百分比。");
+  }
   const { entries } = parseSingleKeywordBidEntries(text, settings.bidMode || "batch", settings.bid, settings.individualBids);
   if (!Number.isFinite(settings.budget) || settings.budget < 1) throw new Error("请填写有效的日预算（至少 1）。");
   const matches = Array.isArray(settings.matches) ? settings.matches : [settings.match];
@@ -1800,7 +1812,7 @@ function createSingleKeywordCampaigns(text, settings, existingCampaigns = bulkCa
   if (matches.some((match) => !["exact", "phrase", "broad"].includes(match))) throw new Error("普通关键词匹配方式无效。");
   if (keywordGroups.some((group) => !singleKeywordGroupOptions[group])) throw new Error("亚马逊关键词组选项无效。");
   if (autoTargets.some((target) => !autoTargetOptions.some((option) => option.value === target))) throw new Error("自动投放选项无效。");
-  if (!entries.length && !keywordGroups.length && !autoTargets.length) throw new Error("请粘贴普通关键词，或至少选择一个关键词组/自动投放目标。");
+  if (!entries.length && !keywordGroups.length && !autoTargets.length && !asins.length) throw new Error("请填写关键词、目标 ASIN，或选择关键词组/自动投放目标。");
   if (entries.length && !matches.length) throw new Error("粘贴了普通关键词时，请至少选择一种匹配方式。");
   const keywordGroupBids = settings.keywordGroupBids || {};
   keywordGroups.forEach((group) => {
@@ -1913,7 +1925,17 @@ function createSingleKeywordCampaigns(text, settings, existingCampaigns = bulkCa
   const autoCampaigns = autoStructureMode === "combined"
     ? (autoTargets.length ? [createAutoCampaign(autoTargets, existingCampaigns.length + keywordCampaigns.length + keywordGroupCampaigns.length + 1)] : [])
     : autoTargets.map((target, index) => createAutoCampaign([target], existingCampaigns.length + keywordCampaigns.length + keywordGroupCampaigns.length + index + 1));
-  return [...keywordCampaigns, ...keywordGroupCampaigns, ...autoCampaigns];
+  const earlierCampaigns = [...keywordCampaigns, ...keywordGroupCampaigns, ...autoCampaigns];
+  const asinGroups = asinStructure === "combined" ? (asins.length ? [asins] : []) : asins.map(asin => [asin]);
+  const asinCampaigns = asinGroups.map((targets, index) => createBulkCampaign({
+    name: uniqueName(`${nameSku}-商品投放-${targets.length === 1 ? targets[0] : "合并"}`),
+    type: "asin", targets: targets.join("\n"), keywords: "", keywordBids: "",
+    asinTargets: Object.fromEntries(asinTargetOptions.map(option => [option.value, { enabled: asinTypes.includes(option.value), bid: Number(asinBids[option.value] ?? 0.45) }])),
+    budget: settings.budget, defaultBid: Number(asinBids[asinTypes[0]]), products: settings.products.trim(),
+    adGroupSuffix: String(existingCampaigns.length + earlierCampaigns.length + index + 1),
+    ...sharedNegatives, ...asinPlacements
+  }));
+  return [...earlierCampaigns, ...asinCampaigns];
 }
 
 function bindSingleKeywordBuilder() {
@@ -1956,14 +1978,23 @@ function bindSingleKeywordBuilder() {
     const keywordActivityCount = keywordStructureMode === "combined" ? (keywordCount ? 1 : 0) : keywordCount * matchCount;
     const keywordGroupActivityCount = keywordGroupStructureMode === "combined" ? (keywordGroupCount ? 1 : 0) : keywordGroupCount;
     const autoActivityCount = autoStructureMode === "combined" ? (autoTargetCount ? 1 : 0) : autoTargetCount;
-    const activityCount = keywordActivityCount + keywordGroupActivityCount + autoActivityCount;
-    byId("singleKeywordSummary").textContent = `预计生成 ${activityCount} 个活动 · 普通关键词 ${keywordActivityCount} + 关键词组 ${keywordGroupActivityCount} + 自动投放 ${autoActivityCount}（${autoTargetCount} 个自动目标）· 否定精准 ${negativeExactCount} + 否定词组 ${negativePhraseCount} · 合并 ${duplicates} 条重复关键词 · 日预算合计 ${(activityCount * budget).toFixed(2)}（站点本币）`;
+    const asinCount = parseSingleKeywordInput(byId("singleAsinInput").value).keywords.length;
+    const asinActivityCount = byId("singleAsinStructure").value === "combined" ? (asinCount ? 1 : 0) : asinCount;
+    const activityCount = keywordActivityCount + keywordGroupActivityCount + autoActivityCount + asinActivityCount;
+    byId("singleKeywordSummary").textContent = `预计生成 ${activityCount} 个活动 · 普通关键词 ${keywordActivityCount} + 关键词组 ${keywordGroupActivityCount} + 自动投放 ${autoActivityCount} + 商品投放 ${asinActivityCount} · 否定精准 ${negativeExactCount} + 否定词组 ${negativePhraseCount} · 合并 ${duplicates} 条重复关键词 · 日预算合计 ${(activityCount * budget).toFixed(2)}（站点本币）`;
   });
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     try {
       const campaigns = createSingleKeywordCampaigns(byId("singleKeywordInput").value, {
         products: byId("singleKeywordProducts").value, prefix: byId("singleKeywordPrefix").value,
+        asinInput: byId("singleAsinInput").value,
+        asinStructure: byId("singleAsinStructure").value,
+        asinTypes: [...form.querySelectorAll('input[name="singleAsinType"]:checked')].map(input => input.value),
+        asinBids: { asin: numberValue("singleAsinExactBid"), "asin-expanded": numberValue("singleAsinExpandedBid") },
+        asinPlacementTop: numberValue("singleAsinPlacementTop"),
+        asinPlacementRest: numberValue("singleAsinPlacementRest"),
+        asinPlacementProduct: numberValue("singleAsinPlacementProduct"),
         budget: numberValue("singleKeywordBudget"), bid: numberValue("singleKeywordBid"),
         bidMode: byId("singleKeywordBidMode").value,
         individualBids: byId("singleKeywordIndividualBids").value,
@@ -1990,13 +2021,14 @@ function bindSingleKeywordBuilder() {
       renderBulkCampaignTable();
       renderBulkAds();
       byId("singleKeywordInput").value = "";
+      byId("singleAsinInput").value = "";
       byId("singleNegativeExact").value = "";
       byId("singleNegativePhrase").value = "";
       form.querySelectorAll('input[name="singleKeywordGroup"]:checked').forEach((input) => { input.checked = false; });
       form.querySelectorAll('[data-keyword-group-bid]').forEach((input) => { input.disabled = true; input.required = false; });
       form.querySelectorAll('input[name="singleAutoTarget"]:checked').forEach((input) => { input.checked = false; });
       form.querySelectorAll('[data-auto-builder-bid]').forEach((input) => { input.disabled = true; input.required = false; });
-      byId("singleKeywordSummary").textContent = `已添加 ${campaigns.length} 个单关键词活动到下方表格，原有活动保留。请检查后使用上方“下载上传表格”导出。`;
+      byId("singleKeywordSummary").textContent = `已添加 ${campaigns.length} 个广告活动到下方表格，原有活动保留。请检查后使用上方“下载上传表格”导出。`;
     } catch (error) {
       byId("singleKeywordSummary").textContent = error.message;
     }
@@ -3729,7 +3761,50 @@ function bindNegativeKeywordEvents() {
   });
 }
 
+function deduplicateText(text, mode = "word", caseSensitive = true) {
+  const items = String(text).split(mode === "line" ? /\r\n|\r|\n/ : /\s+/).map(item => item.trim()).filter(Boolean);
+  const seen = new Set();
+  const unique = items.filter(item => {
+    const key = caseSensitive ? item : item.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return { text: unique.join(mode === "line" ? "\n" : " "), total: items.length, kept: unique.length, removed: items.length - unique.length };
+}
+
+function bindTextDedupEvents() {
+  const input = byId("textDedupInput");
+  const output = byId("textDedupOutput");
+  const status = byId("textDedupStatus");
+  const copy = byId("textDedupCopy");
+  const invalidate = () => {
+    output.value = "";
+    copy.disabled = true;
+    status.textContent = "粘贴文本后点击“去除重复文本”。";
+  };
+  byId("textDedupForm").addEventListener("submit", event => {
+    event.preventDefault();
+    const result = deduplicateText(input.value, byId("textDedupMode").value, byId("textDedupCase").checked);
+    output.value = result.text;
+    copy.disabled = !result.kept;
+    status.textContent = result.total ? `原始 ${result.total} 项，保留 ${result.kept} 项，去除重复 ${result.removed} 项。` : "请先输入需要去重的文本。";
+  });
+  input.addEventListener("input", invalidate);
+  byId("textDedupMode").addEventListener("change", invalidate);
+  byId("textDedupCase").addEventListener("change", invalidate);
+  byId("textDedupClear").addEventListener("click", () => { input.value = ""; invalidate(); input.focus(); });
+  copy.addEventListener("click", async () => {
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(output.value);
+      else { output.focus(); output.select(); if (!document.execCommand("copy")) throw new Error("copy"); }
+      status.textContent = "已复制去重结果。";
+    } catch { status.textContent = "复制失败，请选中结果后手动复制。"; }
+  });
+}
+
 function bindEvents() {
+  bindTextDedupEvents();
   bindSingleKeywordBuilder();
   bindNegativeKeywordEvents();
   byId("authForm").addEventListener("submit", handleAuthSubmit);
