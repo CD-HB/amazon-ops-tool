@@ -1609,7 +1609,7 @@ function getBulkSettings() {
   return {
     portfolioId: byId("bulkPortfolioId").value.trim(),
     marketplace: byId("bulkMarketplace").value,
-    startDate: formatBulkDate(byId("bulkStartDate").value),
+    startDate: formatBulkDate(todayInputValue()),
     biddingStrategy: normalizeBiddingStrategy(byId("bulkBiddingStrategy").value)
   };
 }
@@ -1664,7 +1664,7 @@ function applyBulkSettings() {
   const settings = readBulkSettings();
   byId("bulkPortfolioId").value = settings.portfolioId || "";
   byId("bulkMarketplace").value = settings.marketplace || "US";
-  byId("bulkStartDate").value = settings.startDate || todayInputValue();
+  byId("bulkStartDate").value = todayInputValue();
   byId("bulkBiddingStrategy").value = normalizeBiddingStrategy(settings.biddingStrategy);
 }
 
@@ -3858,13 +3858,15 @@ function bindEvents() {
   if (!byId("bulkStartDate").value) {
     byId("bulkStartDate").value = todayInputValue();
   }
-  byId("bulkAdsForm").addEventListener("input", () => {
+  ["bulkPortfolioId", "bulkBiddingStrategy"].forEach(id => {
+  byId(id).addEventListener("input", () => {
     saveBulkSettings();
     renderBulkAds();
   });
-  byId("bulkAdsForm").addEventListener("change", () => {
+  byId(id).addEventListener("change", () => {
     saveBulkSettings();
     renderBulkAds();
+  });
   });
   byId("clearBulkCampaignsButton").addEventListener("click", () => {
     if (!bulkCampaigns.length) return;
