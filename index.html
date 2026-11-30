@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>SellerOps | 亚马逊运营工具台</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%23121a21'/%3E%3Cpath fill='white' d='M12 35 22 10h4l10 25h-6l-2-5H20l-2 5h-6Zm10-10h4l-2-7-2 7Z'/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="styles.css?v=20261130-compact-builder" />
+    <link rel="stylesheet" href="styles.css?v=20261130-four-column-builder" />
   </head>
   <body>
     <div class="auth-screen" id="authScreen" hidden>
@@ -457,6 +457,7 @@
                     <label>命名 SKU（选填）<input id="singleKeywordPrefix" type="text" maxlength="50" placeholder="默认取第一个 SKU；名称为 SKU-匹配类型-关键词" /><span class="input-hint">填写多个 SKU 时默认取第一个，也可在这里指定用于活动名称的 SKU。</span></label>
                   </div>
                   <p class="builder-section-note">选择投放内容，可同时创建多种广告。填写关键词、目标 ASIN，或勾选自动广告 / 关键词组。</p>
+                  <div class="builder-ad-grid">
                   <div class="builder-target-row">
                     <section class="builder-card">
                       <fieldset class="single-keyword-match-options">
@@ -535,6 +536,7 @@
                       </div>
                     </details>
                   </section>
+                  </div>
                   </div>
                   <div class="builder-common-row">
                     <label class="required-field">每个活动日预算（站点本币）<input id="singleKeywordBudget" type="number" min="1" step="0.01" value="10" required /></label>
