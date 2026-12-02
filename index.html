@@ -405,16 +405,6 @@
               <p class="eyebrow">Bulk Ads</p>
               <h2>批量广告生成器</h2>
             </div>
-            <div class="bulk-actions">
-              <button class="icon-text-button" id="copyBulkButton" type="button" title="复制批量广告 CSV">
-                <i data-lucide="copy" aria-hidden="true"></i>
-                <span>复制</span>
-              </button>
-              <button class="icon-text-button primary" id="downloadBulkButton" type="button" title="下载亚马逊后台上传表格">
-                <i data-lucide="download" aria-hidden="true"></i>
-                <span>下载上传表格</span>
-              </button>
-            </div>
           </div>
 
           <div class="bulk-layout">
@@ -537,7 +527,13 @@
                 </div>
                 <p class="input-hint">开始日期默认使用当天，广告组合及竞价方案使用上方设置。关键词类活动和自动活动分别使用各自的广告位调整，生成后仍可在下方逐个修改。</p>
                 <p id="singleKeywordSummary" role="status" aria-live="polite">粘贴普通关键词、选择关键词组或自动投放后显示预计活动数和日预算合计。</p>
-                <button class="icon-text-button primary" type="submit">生成并添加到广告活动表</button>
+                <div class="bulk-actions">
+                  <button class="icon-text-button primary" type="submit">生成并添加到广告活动表</button>
+                  <button class="icon-text-button primary" id="downloadBulkButton" type="button" title="下载亚马逊后台上传表格">
+                    <i data-lucide="download" aria-hidden="true"></i>
+                    <span>下载上传表格</span>
+                  </button>
+                </div>
               </form>
 
               <div class="bulk-campaign-head">
@@ -797,7 +793,7 @@
       </main>
     </div>
 
-    <script src="app.js?v=20261130-product-settings"></script>
+    <script src="app.js?v=20261202-download-position"></script>
     <script src="visual-editor.js?v=20261130"></script>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" async onload="window.refreshIcons && window.refreshIcons()"></script>
   </body>

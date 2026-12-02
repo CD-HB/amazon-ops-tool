@@ -2028,7 +2028,7 @@ function bindSingleKeywordBuilder() {
       form.querySelectorAll('[data-keyword-group-bid]').forEach((input) => { input.disabled = true; input.required = false; });
       form.querySelectorAll('input[name="singleAutoTarget"]:checked').forEach((input) => { input.checked = false; });
       form.querySelectorAll('[data-auto-builder-bid]').forEach((input) => { input.disabled = true; input.required = false; });
-      byId("singleKeywordSummary").textContent = `已添加 ${campaigns.length} 个广告活动到下方表格，原有活动保留。请检查后使用上方“下载上传表格”导出。`;
+      byId("singleKeywordSummary").textContent = `已添加 ${campaigns.length} 个广告活动到下方表格，原有活动保留。请检查后点击“下载上传表格”导出。`;
     } catch (error) {
       byId("singleKeywordSummary").textContent = error.message;
     }
@@ -3976,9 +3976,6 @@ function bindEvents() {
     renderBulkAds();
   });
   byId("downloadBulkButton").addEventListener("click", downloadBulkWorkbook);
-  byId("copyBulkButton").addEventListener("click", () => {
-    copyBulkCsv().catch(() => {});
-  });
 
   byId("promptForm").addEventListener("submit", (event) => {
     event.preventDefault();
