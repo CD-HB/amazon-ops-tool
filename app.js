@@ -1788,6 +1788,22 @@ function parseSingleKeywordBidEntries(text, bidMode, batchBid, individualBidsTex
 }
 
 function createSingleKeywordCampaigns(text, settings, existingCampaigns = bulkCampaigns) {
+  const mode = settings.skuStructureMode || "combined";
+  if (!["combined", "separate"].includes(mode)) throw new Error("SKU 活动方式无效。");
+  const products = parseBulkProducts(settings.products);
+  if (!products.length || !products.every(productIsUploadable)) throw new Error("请填写有效的推广 SKU。");
+  const uniqueProducts = [...new Map(products.map(product => [product.sku, product])).values()];
+  if (mode === "combined") {
+    return createCampaignsForSkuSet(text, {...settings, products: uniqueProducts.map(product => `SKU:${product.sku}`).join("\n")}, existingCampaigns);
+  }
+  const result = [];
+  uniqueProducts.forEach(product => {
+    result.push(...createCampaignsForSkuSet(text, {...settings, products: `SKU:${product.sku}`, prefix: product.sku}, [...existingCampaigns, ...result]));
+  });
+  return result;
+}
+
+function createCampaignsForSkuSet(text, settings, existingCampaigns = bulkCampaigns) {
   const asins = [...new Set(parseSingleKeywordInput(settings.asinInput || "").keywords.map(value => value.toUpperCase()))];
   const asinTypes = settings.asinTypes || [];
   const asinBids = settings.asinBids || {};
@@ -1941,6 +1957,13 @@ function createSingleKeywordCampaigns(text, settings, existingCampaigns = bulkCa
 function bindSingleKeywordBuilder() {
   const form = byId("singleKeywordForm");
   form.addEventListener("input", () => {
+    const separateSkus = byId("singleSkuStructure").value === "separate";
+    const skuCount = new Set(parseBulkProducts(byId("singleKeywordProducts").value).filter(productIsUploadable).map(product => product.sku)).size;
+    const prefix = byId("singleKeywordPrefix");
+    prefix.disabled = separateSkus;
+    prefix.required = false;
+    byId("singleKeywordPrefixLabel").textContent = separateSkus ? "命名 SKU（自动使用各自 SKU）" : "命名 SKU（选填）";
+    prefix.closest("label").classList.toggle("required-field", prefix.required);
     const bidMode = byId("singleKeywordBidMode").value;
     const individual = bidMode === "individual";
     byId("singleKeywordBidField").hidden = individual;
@@ -1980,14 +2003,16 @@ function bindSingleKeywordBuilder() {
     const autoActivityCount = autoStructureMode === "combined" ? (autoTargetCount ? 1 : 0) : autoTargetCount;
     const asinCount = parseSingleKeywordInput(byId("singleAsinInput").value).keywords.length;
     const asinActivityCount = byId("singleAsinStructure").value === "combined" ? (asinCount ? 1 : 0) : asinCount;
-    const activityCount = keywordActivityCount + keywordGroupActivityCount + autoActivityCount + asinActivityCount;
-    byId("singleKeywordSummary").textContent = `预计生成 ${activityCount} 个活动 · 普通关键词 ${keywordActivityCount} + 关键词组 ${keywordGroupActivityCount} + 自动投放 ${autoActivityCount} + 商品投放 ${asinActivityCount} · 否定精准 ${negativeExactCount} + 否定词组 ${negativePhraseCount} · 合并 ${duplicates} 条重复关键词 · 日预算合计 ${(activityCount * budget).toFixed(2)}（站点本币）`;
+    const skuMultiplier = separateSkus ? skuCount : 1;
+    const activityCount = (keywordActivityCount + keywordGroupActivityCount + autoActivityCount + asinActivityCount) * skuMultiplier;
+    byId("singleKeywordSummary").textContent = `预计生成 ${activityCount} 个活动 · ${separateSkus ? `${skuCount} 个 SKU 分别创建` : "全部 SKU 共用活动"} · 普通关键词 ${keywordActivityCount * skuMultiplier} + 关键词组 ${keywordGroupActivityCount * skuMultiplier} + 自动投放 ${autoActivityCount * skuMultiplier} + 商品投放 ${asinActivityCount * skuMultiplier} · 否定精准 ${negativeExactCount} + 否定词组 ${negativePhraseCount} · 合并 ${duplicates} 条重复关键词 · 日预算合计 ${(activityCount * budget).toFixed(2)}（站点本币）`;
   });
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     try {
       const campaigns = createSingleKeywordCampaigns(byId("singleKeywordInput").value, {
         products: byId("singleKeywordProducts").value, prefix: byId("singleKeywordPrefix").value,
+        skuStructureMode: byId("singleSkuStructure").value,
         asinInput: byId("singleAsinInput").value,
         asinStructure: byId("singleAsinStructure").value,
         asinTypes: [...form.querySelectorAll('input[name="singleAsinType"]:checked')].map(input => input.value),
@@ -3628,6 +3653,10 @@ async function registerOrLogin(phone, password) {
 function logoutAccount() {
   clearedBulkCampaigns = null;
   byId("singleKeywordForm").reset();
+  byId("singleKeywordPrefix").disabled = false;
+  byId("singleKeywordPrefix").required = false;
+  byId("singleKeywordPrefix").closest("label").classList.remove("required-field");
+  byId("singleKeywordPrefixLabel").textContent = "命名 SKU（选填）";
   byId("singleKeywordBidField").hidden = false;
   byId("singleKeywordIndividualBidsField").hidden = true;
   byId("singleKeywordBid").required = true;

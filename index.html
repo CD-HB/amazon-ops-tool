@@ -417,8 +417,8 @@
                 <p class="input-hint">先填写商品，再选择投放内容，最后确认预算并生成。</p>
                 <div class="campaign-builder-layout">
                   <div class="builder-product-row">
-                    <label class="builder-field required-field">推广 SKU（每行一个）<textarea id="singleKeywordProducts" rows="3" placeholder="填写卖家后台中的真实 SKU；所有活动共用" required></textarea></label>
-                    <label>命名 SKU（选填）<input id="singleKeywordPrefix" type="text" maxlength="50" placeholder="默认取第一个 SKU；名称为 SKU-匹配类型-关键词" /><span class="input-hint">填写多个 SKU 时默认取第一个，也可在这里指定用于活动名称的 SKU。</span></label>
+                    <div><label class="builder-field required-field">推广 SKU（每行一个）<textarea id="singleKeywordProducts" rows="3" placeholder="填写卖家后台中的真实 SKU，每行一个" required></textarea></label><label>SKU 活动方式<select id="singleSkuStructure"><option value="combined">所有 SKU 共用活动</option><option value="separate">每个 SKU 单独建活动</option></select></label></div>
+                    <label><span id="singleKeywordPrefixLabel">命名 SKU（选填）</span><input id="singleKeywordPrefix" type="text" maxlength="50" placeholder="留空默认使用第一个 SKU" /><span class="input-hint">单独建活动使用各自 SKU；共用活动留空使用第一个 SKU，也可自定义名称。各广告卡片的拆分 / 合并设置仍生效。</span></label>
                     <label class="required-field">
                   默认竞价方案
                   <select id="bulkBiddingStrategy" form="bulkAdsForm">
@@ -793,7 +793,7 @@
       </main>
     </div>
 
-    <script src="app.js?v=20261202-download-position"></script>
+    <script src="app.js?v=20261204-sku-name-default"></script>
     <script src="visual-editor.js?v=20261130"></script>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" async onload="window.refreshIcons && window.refreshIcons()"></script>
   </body>
