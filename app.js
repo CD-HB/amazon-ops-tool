@@ -2714,7 +2714,7 @@ function renderBulkCampaignTable() {
             <input data-field="defaultBid" type="number" min="0.02" step="0.01" value="${escapeHtml(campaign.defaultBid)}" />
           </td>
           <td>
-            <textarea data-field="products" rows="3" placeholder="${isVideoCampaign(campaign) ? "视频广告素材商品" : "每行一个卖家 SKU"}">${escapeHtml(campaign.products)}</textarea>
+            <textarea data-field="products" rows="3" placeholder="${isVideoCampaign(campaign) ? "视频广告素材商品" : "每行一个卖家 SKU"}">${escapeHtml(String(campaign.products || "").replace(/^\s*SKU:/gim, ""))}</textarea>
           </td>
           <td>
             ${
