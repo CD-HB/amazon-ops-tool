@@ -85,13 +85,13 @@ const accountRegistryKey = "sellerops.accounts";
 const currentAccountKey = "sellerops.currentPhone";
 const accountStoragePrefix = "sellerops.account";
 
-let currentAccountPhone = normalizePhone(localStorage.getItem(currentAccountKey) || "");
+let currentAccountPhone = "local";
 let currentAccountPasswordHash = "";
 const defaultCloudSyncEndpoint = "https://amazon-ops-tool-eight.vercel.app/api/account-sync";
 let cloudSyncTimer = 0;
 let cloudSyncInFlight = false;
 let cloudSyncQueued = false;
-let cloudSyncEnabled = true;
+let cloudSyncEnabled = false;
 
 const currency = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -3583,11 +3583,7 @@ function setAuthStatus(message) {
 }
 
 function renderAccountState() {
-  const isLoggedIn = Boolean(currentAccountPhone);
-  byId("authScreen").hidden = isLoggedIn;
-  byId("appShell").hidden = !isLoggedIn;
-  const phone = byId("currentAccountPhone");
-  if (phone) phone.textContent = maskPhone(currentAccountPhone);
+  byId("appShell").hidden = false;
   refreshIcons();
 }
 
@@ -3678,10 +3674,21 @@ function logoutAccount() {
 }
 
 function bootstrapAuth() {
-  if (currentAccountPhone && isValidPhone(currentAccountPhone)) byId("phoneInput").value = currentAccountPhone;
-  currentAccountPhone = "";
+  // Copy the last-used account's local data once; never overwrite guest edits.
+  const previousPhone = normalizePhone(localStorage.getItem(currentAccountKey) || "");
+  const marker = "sellerops.localMigration.v1";
+  if (!localStorage.getItem(marker)) {
+    ["skus", "bulkCampaigns", "bulkSettings", "prompts", "promptCategories", "tasks", "updatedAt"].forEach(name => {
+      const target = accountStorageKey(name);
+      const previous = previousPhone ? localStorage.getItem(`${accountStoragePrefix}.${previousPhone}.${name}`) : null;
+      const value = previous ?? localStorage.getItem(`sellerops.${name}`);
+      if (value !== null && localStorage.getItem(target) === null) localStorage.setItem(target, value);
+    });
+    localStorage.setItem(marker, "1");
+  }
   currentAccountPasswordHash = "";
-  renderAccountState();
+  cloudSyncEnabled = false;
+  loadAccountData();
   setCloudSyncStatus("本地", "local");
   refreshExchangeRate();
 }
@@ -3836,9 +3843,6 @@ function bindEvents() {
   bindTextDedupEvents();
   bindSingleKeywordBuilder();
   bindNegativeKeywordEvents();
-  byId("authForm").addEventListener("submit", handleAuthSubmit);
-
-  byId("logoutButton").addEventListener("click", logoutAccount);
 
   byId("marketplaceSelect").addEventListener("change", (event) => {
     state.marketplace = event.target.value;
