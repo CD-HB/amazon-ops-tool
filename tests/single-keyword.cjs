@@ -6,6 +6,12 @@ const controls = { bulkMarketplace: {value:'US'}, bulkBiddingStrategy:{value:'Fi
 const ctx = vm.createContext({ console, Intl, localStorage:{getItem:()=>null}, window:{}, document:{getElementById:id=>controls[id]} });
 vm.runInContext(source.slice(0, source.lastIndexOf('\nbindEvents();')), ctx);
 const run = code => vm.runInContext(code, ctx);
+run(`var groupPlacementTest = createSingleKeywordCampaigns('bag', {products:'SKU:TEST',budget:10,bid:0.45,matches:['exact'],keywordGroups:['product','category'],keywordGroupBids:{product:0.45,category:0.4},placementTop:10,groupPlacementTop:80,groupPlacementRest:30,groupPlacementProduct:20},[]);
+var groupPlacementRows = buildRowsForCampaign(groupPlacementTest[1],1,{marketplace:'US',startDate:'20261210',portfolioId:''}).filter(r=>r.Entity==='Bidding adjustment');`);
+assert.equal(run('groupPlacementTest[0].placementTop'),10);
+assert.equal(run('groupPlacementTest.slice(1).every(c=>c.placementTop===80 && c.placementRest===30 && c.placementProduct===20)'),true);
+assert.equal(run('groupPlacementRows.map(r=>r.Percentage).join(",")'),'80,30,20');
+assert.throws(()=>run(`createSingleKeywordCampaigns('bag',{products:'SKU:TEST',budget:10,bid:0.45,matches:['exact'],groupPlacementTop:901},[])`),/关键词组广告位/);
 run(`var skuSettings = {products:'SKU:ONE\\nSKU:TWO\\nSKU:ONE',prefix:'ignored',skuStructureMode:'separate',budget:10,bid:0.45,matches:['exact'],keywordGroups:['product'],keywordGroupBids:{product:0.5},autoTargets:['close-match'],autoTargetBids:{'close-match':0.4},asinInput:'B012345678',asinTypes:['asin'],asinBids:{asin:0.3},negativeExactKeywords:'exclude'};
 var splitSkus = createSingleKeywordCampaigns('test keyword',skuSettings,[]);
 var joinedSkus = createSingleKeywordCampaigns('test keyword',{...skuSettings,skuStructureMode:'combined',prefix:'BUNDLE'},[]);`);

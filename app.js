@@ -1846,6 +1846,12 @@ function createCampaignsForSkuSet(text, settings, existingCampaigns = bulkCampai
     placementProduct: settings.placementProduct ?? 0
   };
   if (!placementBidsValid(placementSettings)) throw new Error("广告位调整必须是 0–900 之间的整数百分比。");
+  const groupPlacementSettings = {
+    placementTop: settings.groupPlacementTop ?? placementSettings.placementTop,
+    placementRest: settings.groupPlacementRest ?? placementSettings.placementRest,
+    placementProduct: settings.groupPlacementProduct ?? placementSettings.placementProduct
+  };
+  if (!placementBidsValid(groupPlacementSettings)) throw new Error("关键词组广告位调整必须是 0–900 之间的整数百分比。");
   const autoPlacementSettings = {
     placementTop: settings.autoPlacementTop ?? placementSettings.placementTop,
     placementRest: settings.autoPlacementRest ?? placementSettings.placementRest,
@@ -1913,9 +1919,9 @@ function createCampaignsForSkuSet(text, settings, existingCampaigns = bulkCampai
       ...sharedNegatives,
       budget: settings.budget, defaultBid: Number(keywordGroupBids[selectedGroups[0]] ?? settings.keywordGroupBid ?? 0.45), products: settings.products.trim(),
       adGroupSuffix: String(suffix),
-      placementTop: placementSettings.placementTop,
-      placementRest: placementSettings.placementRest,
-      placementProduct: placementSettings.placementProduct
+      placementTop: groupPlacementSettings.placementTop,
+      placementRest: groupPlacementSettings.placementRest,
+      placementProduct: groupPlacementSettings.placementProduct
     });
   const keywordGroupCampaigns = keywordGroupStructureMode === "combined"
     ? (keywordGroups.length ? [createKeywordGroupCampaign(keywordGroups, existingCampaigns.length + keywordCampaigns.length + 1)] : [])
@@ -2038,6 +2044,9 @@ function bindSingleKeywordBuilder() {
         placementRest: numberValue("singleKeywordPlacementRest"),
         placementProduct: numberValue("singleKeywordPlacementProduct"),
         autoPlacementTop: numberValue("singleAutoPlacementTop"),
+        groupPlacementTop: numberValue("singleGroupPlacementTop"),
+        groupPlacementRest: numberValue("singleGroupPlacementRest"),
+        groupPlacementProduct: numberValue("singleGroupPlacementProduct"),
         autoPlacementRest: numberValue("singleAutoPlacementRest"),
         autoPlacementProduct: numberValue("singleAutoPlacementProduct")
       });

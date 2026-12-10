@@ -429,7 +429,12 @@
                     </div>
                     <span class="input-hint">关键词组由亚马逊动态维护，无需粘贴关键词；生成数量由活动生成方式决定。</span>
                   </fieldset>
-                      <p class="input-hint">广告位调整与下方关键词广告共用。</p>
+                      <details class="builder-details"><summary>广告位调整（选填，默认 0%）</summary><fieldset class="single-keyword-placements">
+                        <legend>关键词组广告位调整（%，选填）</legend>
+                        <label>搜索结果顶部（首页）<input id="singleGroupPlacementTop" type="number" min="0" max="900" step="1" value="0" /></label>
+                        <label>搜索结果其余位置<input id="singleGroupPlacementRest" type="number" min="0" max="900" step="1" value="0" /></label>
+                        <label>商品页面<input id="singleGroupPlacementProduct" type="number" min="0" max="900" step="1" value="0" /></label>
+                      </fieldset></details>
                     </section>
                   </div>
                   <div class="builder-manual-row">
@@ -448,8 +453,8 @@
                         <div class="builder-bid-row"><label class="required-field">竞价设置<select id="singleKeywordBidMode"><option value="batch">批量统一竞价</option><option value="individual">每个词单独竞价</option></select></label><label class="required-field" id="singleKeywordBidField">统一关键词竞价（站点本币）<input id="singleKeywordBid" type="number" min="0.02" step="0.01" value="0.45" required /></label></div>
                       </div>
                     </div>
-                    <details class="builder-details"><summary>关键词 / 关键词组广告位调整（选填，默认 0%）</summary><fieldset class="single-keyword-placements">
-                    <legend>关键词 / 关键词组广告位调整（%，选填）</legend>
+                    <details class="builder-details"><summary>关键词广告位调整（选填，默认 0%）</summary><fieldset class="single-keyword-placements">
+                    <legend>关键词广告位调整（%，选填）</legend>
                     <label>搜索结果顶部（首页）<input id="singleKeywordPlacementTop" type="number" min="0" max="900" step="1" value="0" /></label>
                     <label>搜索结果其余位置<input id="singleKeywordPlacementRest" type="number" min="0" max="900" step="1" value="0" /></label>
                     <label>商品页面<input id="singleKeywordPlacementProduct" type="number" min="0" max="900" step="1" value="0" /></label>
@@ -756,7 +761,7 @@
       </main>
     </div>
 
-    <script src="app.js?v=20261210-no-login"></script>
+    <script src="app.js?v=20261210-group-placements"></script>
     <script src="visual-editor.js?v=20261130"></script>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" async onload="window.refreshIcons && window.refreshIcons()"></script>
   </body>
